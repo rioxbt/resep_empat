@@ -7,5 +7,25 @@
     "auth": { "port": 9099 },
     "firestore": { "port": 8080 },
     "ui": { "enabled": true }
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "resep-empat-dapur",
+          "appId": "1:796602326865:android:b4fc05f95d87b251cabd70",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "resep-empat-dapur",
+          "configurations": {
+            "android": "1:796602326865:android:b4fc05f95d87b251cabd70",
+            "web": "1:796602326865:web:9d7087ad31656066cabd70"
+          }
+        }
+      }
+    }
   }
 }

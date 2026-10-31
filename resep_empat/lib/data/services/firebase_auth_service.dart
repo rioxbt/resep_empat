@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user_profile.dart';
 import 'auth_service.dart';
@@ -19,6 +20,11 @@ class FirebaseAuthService implements AuthService {
 
   final fb.FirebaseAuth _auth;
   final FirebaseFirestore _db;
+
+  /// Instance plugin `google_sign_in` (Android). Disimpan agar `initialize()`
+  /// hanya sekali per proses: plugin menolak pemanggilan `authenticate()`
+  /// berikutnya selama sesi Google yang lama belum ditutup.
+  GoogleSignIn? _google;
 
   static const String _usersCollection = 'users';
 
@@ -82,14 +88,26 @@ class FirebaseAuthService implements AuthService {
     }
   }
 
-  /// Google Sign-In lewat popup Firebase (khusus web pada build ini).
+  /// Google Sign-In.
   ///
-  /// Android/iOS memerlukan plugin `google_sign_in` beserta SHA-1
-  /// fingerprint yang terdaftar. Selama itu belum ada, kembalikan null
-  /// supaya UI menampilkan pesan jujur — bukan seolah-olah berhasil.
+  /// - **Web**: popup Firebase (`signInWithPopup`) — perilaku F2 tetap utuh.
+  /// - **Android**: plugin `google_sign_in` 7.x. ID token Google ditukar
+  ///   menjadi sesi Firebase lewat `signInWithCredential`, sehingga sesi
+  ///   dikelola Firebase sama seperti jalur email.
+  /// - **Platform lain** (iOS/macOS/Windows/Linux) belum punya OAuth client
+  ///   pada proyek ini, jadi kembalikan null supaya UI memberi pesan jujur.
+  ///
+  /// null berarti layanan belum tersedia — bukan keberhasilan. Pembatalan dan
+  /// kegagalan dilaporkan sebagai [AuthFailure] agar pesannya spesifik.
   @override
   Future<UserProfile?> signInWithGoogle() async {
-    if (!kIsWeb) return null;
+    if (kIsWeb) return _signInWithGoogleWeb();
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+    return _signInWithGoogleAndroid();
+  }
+
+  /// Jalur web: dialog Google dibuka sendiri oleh Firebase.
+  Future<UserProfile?> _signInWithGoogleWeb() async {
     try {
       final credential = await _auth.signInWithPopup(fb.GoogleAuthProvider());
       final user = credential.user;
@@ -100,8 +118,72 @@ class FirebaseAuthService implements AuthService {
     }
   }
 
+  /// Jalur Android: `authenticate()` menampilkan pemilih akun Google, lalu ID
+  /// token-nya ditukar menjadi kredensial Firebase.
+  ///
+  /// `serverClientId` tidak diisi manual: plugin Android membacanya dari
+  /// resource `default_web_client_id` yang dihasilkan `google-services.json`
+  /// (klien OAuth web tipe 3 dari proyek yang sama).
+  Future<UserProfile?> _signInWithGoogleAndroid() async {
+    final google = await _ensureGoogleReady();
+    try {
+      final account = await google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw AuthFailure(
+          'Google tidak mengirim ID token. Periksa pendaftaran package name '
+          'dan SHA-1 aplikasi ini pada proyek Firebase.',
+        );
+      }
+      final credential = fb.GoogleAuthProvider.credential(idToken: idToken);
+      final signedIn = await _auth.signInWithCredential(credential);
+      final user = signedIn.user;
+      if (user == null) return null;
+      return _profileFor(user);
+    } on GoogleSignInException catch (e) {
+      // Kode + keterangan plugin dicatat agar masalah konfigurasi (SHA-1,
+      // klien OAuth, atau Play Services) bisa ditelusuri lewat logcat.
+      debugPrint(
+        '[FirebaseAuthService] Google Sign-In gagal: '
+        '${e.code.name} — ${e.description}',
+      );
+      throw AuthFailure(_googleMessage(e));
+    } on fb.FirebaseAuthException catch (e) {
+      throw AuthFailure(_messageFor(e));
+    }
+  }
+
+  /// Siapkan plugin sekali saja. Di Android `initialize()` dipanggil tanpa
+  /// argumen karena identitas klien dibaca dari file konfigurasi aplikasi.
+  Future<GoogleSignIn> _ensureGoogleReady() async {
+    final ready = _google;
+    if (ready != null) return ready;
+    final plugin = GoogleSignIn.instance;
+    try {
+      await plugin.initialize();
+    } on GoogleSignInException catch (e) {
+      throw AuthFailure(_googleMessage(e));
+    }
+    if (!plugin.supportsAuthenticate()) {
+      throw AuthFailure(
+        'Google Sign-In tidak tersedia di perangkat ini. '
+        'Silakan masuk dengan email dan kata sandi.',
+      );
+    }
+    _google = plugin;
+    return plugin;
+  }
+
   @override
   Future<void> signOut() async {
+    // Sesi Google ikut ditutup: selama akun Google masih terpaut, pemanggilan
+    // `authenticate()` berikutnya akan ditolak. Kegagalan di sini tidak boleh
+    // menghalangi pengguna keluar dari aplikasi.
+    try {
+      await _google?.signOut();
+    } catch (error) {
+      debugPrint('[FirebaseAuthService] gagal keluar dari akun Google: $error');
+    }
     await _auth.signOut();
   }
 
@@ -300,6 +382,36 @@ class FirebaseAuthService implements AuthService {
       return 'Koneksi ke server terputus. Periksa jaringan Anda.';
     }
     return 'Gagal menyimpan profil: ${error.message ?? error.code}';
+  }
+
+  /// Terjemahkan kegagalan plugin `google_sign_in` jadi pesan siap tampil.
+  ///
+  /// Kesalahan konfigurasi (mis. SHA-1 belum terdaftar atau klien OAuth
+  /// Android belum dibuat) sering muncul sebagai pembatalan atau kesalahan
+  /// samar, jadi pesannya menyebut kemungkinan itu secara eksplisit.
+  static String _googleMessage(GoogleSignInException error) {
+    switch (error.code) {
+      case GoogleSignInExceptionCode.canceled:
+        return 'Proses masuk dengan Google dibatalkan.';
+      case GoogleSignInExceptionCode.interrupted:
+        return 'Proses masuk dengan Google terputus. Coba lagi.';
+      case GoogleSignInExceptionCode.clientConfigurationError:
+        return 'Konfigurasi Google Sign-In belum lengkap. Pastikan package '
+            'name dan SHA-1 aplikasi sudah terdaftar di Firebase.';
+      case GoogleSignInExceptionCode.providerConfigurationError:
+        return 'Layanan Google belum siap di perangkat ini. Perbarui Google '
+            'Play Services lalu coba lagi.';
+      case GoogleSignInExceptionCode.uiUnavailable:
+        return 'Jendela masuk Google tidak dapat dibuka sekarang. Coba lagi.';
+      case GoogleSignInExceptionCode.userMismatch:
+        return 'Sesi Google berbeda dengan akun yang berjalan. Keluar dulu '
+            'lalu coba lagi.';
+      default:
+        // `unknownError` dan kode baru dari versi plugin berikutnya; enum ini
+        // boleh bertambah tanpa dianggap perubahan yang merusak.
+        return 'Masuk dengan Google gagal. Bila berulang, periksa pendaftaran '
+            'SHA-1 aplikasi di Firebase.';
+    }
   }
 
   /// Terjemahkan kode kesalahan Firebase menjadi pesan siap tampil.

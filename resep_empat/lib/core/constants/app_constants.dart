@@ -6,10 +6,10 @@ class AppConstants {
   static const String tagline =
       'Resep rumahan dari dapur orang Indonesia, ditulis oleh kita sendiri.';
 
-  /// Google Sign-In sudah dikonfigurasi lewat Firebase Authentication
-  /// (web: popup). Android menyusul setelah SHA-1 didaftarkan — lihat
-  /// data/services/firebase_auth_service.dart. Dipakai AuthProvider untuk
-  /// memilih pesan yang tampil saat layanan tidak tersedia.
+  /// Google Sign-In sudah dikonfigurasi lewat Firebase Authentication:
+  /// web memakai popup, Android memakai plugin `google_sign_in` (SHA-1 debug
+  /// terdaftar + Android OAuth client aktif). Dipakai AuthProvider untuk
+  /// memilih pesan yang tampil saat layanan tidak tersedia di perangkat.
   static const bool googleSignInConfigured = true;
 
   /// Daftar satuan bahan yang tersedia di form tulis resep.

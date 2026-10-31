@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "796602326865-lev3kq5pisaf3dbd3p8b2bobvgddl60t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.resep_empat",
+            "certificate_hash": "c20456e586cb0d26eb86f7d7d39242992319f3eb"
+          }
+        },
+        {
           "client_id": "796602326865-pntsrrhcc40p2v3d3j1n7kb387ce49ul.apps.googleusercontent.com",
           "client_type": 3
         }
