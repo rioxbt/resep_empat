@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/services/auth_service.dart';
 
@@ -34,9 +35,7 @@ class AuthProvider extends ChangeNotifier {
         status = AuthStatus.loggedOut;
       } else {
         user = await _auth.findUserById(token);
-        status = user != null
-            ? AuthStatus.loggedIn
-            : AuthStatus.loggedOut;
+        status = user != null ? AuthStatus.loggedIn : AuthStatus.loggedOut;
       }
     } catch (_) {
       status = AuthStatus.loggedOut;
@@ -73,11 +72,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
   }) async {
     try {
-      user = await _auth.register(
-        name: name,
-        email: email,
-        password: password,
-      );
+      user = await _auth.register(name: name, email: email, password: password);
       status = AuthStatus.loggedIn;
       notifyListeners();
       return null;
@@ -88,22 +83,38 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// null = sukses; string = pesan (mis. layanan Google belum siap).
+  /// true bila alur "lupa kata sandi" memakai tautan email (mode daring).
+  bool get supportsEmailReset => _auth.supportsEmailReset;
+
+  /// null = sukses; string = pesan siap tampil (mis. Google tidak tersedia
+  /// di perangkat ini, popup ditutup pengguna, atau jaringan bermasalah).
   Future<String?> signInWithGoogle() async {
-    final profile = await _auth.signInWithGoogle();
-    if (profile == null) {
-      return 'Masuk dengan Google belum dapat digunakan karena layanan '
-          'otentikasi belum dikonfigurasi. Sementara, silakan masuk dengan '
-          'email.';
+    try {
+      final profile = await _auth.signInWithGoogle();
+      if (profile == null) {
+        return AppConstants.googleSignInConfigured
+            ? 'Masuk dengan Google belum tersedia di perangkat ini. '
+                  'Silakan masuk dengan email dan kata sandi.'
+            : 'Masuk dengan Google belum dikonfigurasi pada build ini. '
+                  'Silakan masuk dengan email dan kata sandi.';
+      }
+      user = profile;
+      status = AuthStatus.loggedIn;
+      notifyListeners();
+      return null;
+    } on AuthFailure catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal masuk dengan Google. Coba lagi.';
     }
-    user = profile;
-    status = AuthStatus.loggedIn;
-    notifyListeners();
-    return null;
   }
 
   /// Perbarui profil (nama, bio, foto) untuk pengguna yang login.
-  Future<String?> updateProfile({String? name, String? bio, String? photoPath}) async {
+  Future<String?> updateProfile({
+    String? name,
+    String? bio,
+    String? photoPath,
+  }) async {
     if (!isLoggedIn) return 'Anda belum masuk.';
     try {
       user = await _auth.updateProfile(
@@ -118,7 +129,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Setel ulang kata sandi (alur "Lupa kata sandi?").
+  /// Setel ulang kata sandi langsung di perangkat (mode lokal).
   Future<String?> resetPassword(String email, String newPassword) async {
     try {
       await _auth.resetPassword(email, newPassword);
@@ -127,6 +138,19 @@ class AuthProvider extends ChangeNotifier {
       return e.message;
     } catch (_) {
       return 'Gagal mengatur ulang kata sandi. Coba lagi.';
+    }
+  }
+
+  /// Kirim tautan atur ulang kata sandi ke email (mode daring).
+  /// null = terkirim; string = pesan kesalahan siap tampil.
+  Future<String?> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email);
+      return null;
+    } on AuthFailure catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal mengirim tautan atur ulang. Coba lagi.';
     }
   }
 

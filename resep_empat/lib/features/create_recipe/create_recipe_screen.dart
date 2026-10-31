@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -84,14 +84,19 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       _cook.text = '${draft.cookMinutes}';
       _servings.text = '${draft.baseServings}';
       _fromOther = !draft.isOwnRecipe;
-      _imagePath = draft.imageUrl.startsWith('http') ? null : draft.imageUrl;
+      // Bawa apa adanya — baik path berkas lokal maupun URL daring — supaya
+      // foto yang sudah ada tidak terhapus ketika resep disunting tanpa
+      // memilih foto baru.
+      _imagePath = draft.imageUrl.isEmpty ? null : draft.imageUrl;
       _ingredients
         ..clear()
         ..addAll([
           for (final ing in draft.ingredients)
             _IngRow()
               ..name.text = ing.name
-              ..qty.text = ing.qty == 0 ? '' : PortionCalculator.quantityText(ing.qty)
+              ..qty.text = ing.qty == 0
+                  ? ''
+                  : PortionCalculator.quantityText(ing.qty)
               ..unit = ing.unit
               ..unscaled = !ing.scalable,
         ]);
@@ -102,7 +107,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
             _StepRow()
               ..text.text = step.instruction
               ..hasTimer = step.hasTimer
-              ..minutes.text = step.timerMinutes == null ? '' : '${step.timerMinutes}'
+              ..minutes.text = step.timerMinutes == null
+                  ? ''
+                  : '${step.timerMinutes}'
               ..label.text = step.timerLabel ?? '',
         ]);
       if (_ingredients.isEmpty) _ingredients.add(_IngRow());
@@ -144,8 +151,10 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         maxWidth: 1600,
       );
       if (picked == null) return;
-      final persisted =
-          await _repo.persistImage(picked.path, 'recipe_${DateTime.now().millisecondsSinceEpoch}');
+      final persisted = await _repo.persistImage(
+        picked.path,
+        'recipe_${DateTime.now().millisecondsSinceEpoch}',
+      );
       if (!mounted) return;
       setState(() {
         _imagePath = persisted ?? picked.path;
@@ -175,12 +184,14 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       if (name.isEmpty) continue;
       final qty = double.tryParse(row.qty.text.replaceAll(',', '.')) ?? 0;
       final scalable = !row.unscaled && qty > 0;
-      ingredients.add(RecipeIngredient(
-        name: name,
-        qty: scalable ? qty : 0,
-        unit: scalable ? row.unit : '',
-        scalable: scalable,
-      ));
+      ingredients.add(
+        RecipeIngredient(
+          name: name,
+          qty: scalable ? qty : 0,
+          unit: scalable ? row.unit : '',
+          scalable: scalable,
+        ),
+      );
     }
 
     final steps = <CookingStep>[];
@@ -188,19 +199,20 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       final text = row.text.text.trim();
       if (text.isEmpty) continue;
       final minutes = int.tryParse(row.minutes.text.trim());
-      steps.add(CookingStep(
-        instruction: text,
-        timerMinutes:
-            row.hasTimer && minutes != null && minutes > 0 ? minutes : null,
-        timerLabel:
-            row.hasTimer && row.label.text.trim().isNotEmpty
-                ? row.label.text.trim()
-                : null,
-      ));
+      steps.add(
+        CookingStep(
+          instruction: text,
+          timerMinutes: row.hasTimer && minutes != null && minutes > 0
+              ? minutes
+              : null,
+          timerLabel: row.hasTimer && row.label.text.trim().isNotEmpty
+              ? row.label.text.trim()
+              : null,
+        ),
+      );
     }
 
-    final id = _editing?.id ??
-        'usr_${DateTime.now().millisecondsSinceEpoch}';
+    final id = _editing?.id ?? 'usr_${DateTime.now().millisecondsSinceEpoch}';
     final author = _auth.isLoggedIn ? _auth.user!.name : 'Tamu';
 
     if (forPublish) {
@@ -235,29 +247,31 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       return null;
     }
 
-    return (_editing ?? Recipe(
-      id: id,
-      title: '',
-      origin: '',
-      region: _region,
-      authorName: author,
-    )).copyWith(
-      id: id,
-      title: title,
-      origin: origin.isEmpty ? _region.label : origin,
-      region: _region,
-      authorName: _editing?.authorName ?? author,
-      authorId: _auth.ownerId,
-      imageUrl: _imagePath ?? '',
-      prepMinutes: prep > 0 ? prep : 15,
-      cookMinutes: cook > 0 ? cook : 45,
-      baseServings: servings > 0 ? servings : 4,
-      difficulty: _difficultyFor(cook),
-      isOwnRecipe: !_fromOther,
-      ingredients: ingredients,
-      steps: steps,
-      createdAt: _editing?.createdAt ?? DateTime.now(),
-    );
+    return (_editing ??
+            Recipe(
+              id: id,
+              title: '',
+              origin: '',
+              region: _region,
+              authorName: author,
+            ))
+        .copyWith(
+          id: id,
+          title: title,
+          origin: origin.isEmpty ? _region.label : origin,
+          region: _region,
+          authorName: _editing?.authorName ?? author,
+          authorId: _auth.ownerId,
+          imageUrl: _imagePath ?? '',
+          prepMinutes: prep > 0 ? prep : 15,
+          cookMinutes: cook > 0 ? cook : 45,
+          baseServings: servings > 0 ? servings : 4,
+          difficulty: _difficultyFor(cook),
+          isOwnRecipe: !_fromOther,
+          ingredients: ingredients,
+          steps: steps,
+          createdAt: _editing?.createdAt ?? DateTime.now(),
+        );
   }
 
   RecipeDifficulty _difficultyFor(int cookMinutes) {
@@ -279,8 +293,10 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Draf "${saved.title}" tersimpan. Lanjutkan kapan saja '
-            'dari tab Profil → Draf Saya.'),
+        content: Text(
+          'Draf "${saved.title}" tersimpan. Lanjutkan kapan saja '
+          'dari tab Profil → Draf Saya.',
+        ),
       ),
     );
   }
@@ -297,8 +313,10 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('"${published.title}" berhasil diterbitkan. '
-            'Temukan di tab Profil → Resep Saya, dan di beranda.'),
+        content: Text(
+          '"${published.title}" berhasil diterbitkan. '
+          'Temukan di tab Profil → Resep Saya, dan di beranda.',
+        ),
       ),
     );
     Navigator.of(context).pop();
@@ -334,6 +352,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     );
     return ok ?? true;
   }
+
   Future<void> _onPrimary() async {
     final editingPublished = _editing != null && !(_editing?.isDraft ?? true);
     if (!editingPublished) {
@@ -533,13 +552,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const DkFieldLabel('BAHAN'),
-        for (var i = 0; i < _ingredients.length; i++)
-          _ingredientCard(i),
+        for (var i = 0; i < _ingredients.length; i++) _ingredientCard(i),
         const SizedBox(height: 4),
-        DkOutlineButton(
-          label: '+ Tambah bahan',
-          onPressed: _addIngredient,
-        ),
+        DkOutlineButton(label: '+ Tambah bahan', onPressed: _addIngredient),
       ],
     );
   }
@@ -566,8 +581,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                 child: DkTextField(
                   controller: row.qty,
                   hint: row.unscaled ? '—' : 'Qty',
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   enabled: !row.unscaled,
                 ),
               ),
@@ -578,8 +594,10 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                   initialValue: row.unit,
                   isDense: true,
                   decoration: const InputDecoration(
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
                   ),
                   items: [
                     const DropdownMenuItem(value: '', child: Text('-')),
@@ -589,18 +607,15 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                   onChanged: row.unscaled
                       ? null
                       : (value) => setState(() {
-                            row.unit = value ?? '';
-                            _dirty = true;
-                          }),
+                          row.unit = value ?? '';
+                          _dirty = true;
+                        }),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 flex: 6,
-                child: DkTextField(
-                  controller: row.name,
-                  hint: 'Nama bahan',
-                ),
+                child: DkTextField(controller: row.name, hint: 'Nama bahan'),
               ),
             ],
           ),
@@ -635,9 +650,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                   onPressed: () => _removeIngredient(index),
                   icon: const Icon(Icons.delete_outline, size: 20),
                   label: const Text('Buang'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 ),
             ],
           ),
@@ -671,13 +684,11 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         const DkFieldLabel('LANGKAH MEMASAK'),
         for (var i = 0; i < _steps.length; i++) _stepCard(i),
         const SizedBox(height: 4),
-        DkOutlineButton(
-          label: '+ Tambah langkah',
-          onPressed: _addStep,
-        ),
+        DkOutlineButton(label: '+ Tambah langkah', onPressed: _addStep),
       ],
     );
   }
+
   Widget _stepCard(int index) {
     final row = _steps[index];
     return Container(
@@ -724,9 +735,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                   onPressed: () => _removeStep(index),
                   icon: const Icon(Icons.delete_outline, size: 20),
                   label: const Text('Buang'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 ),
             ],
           ),
@@ -797,6 +806,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     );
   }
 }
+
 /// Pemilih foto resep: preview file lokal atau placeholder tambah foto.
 class _ImagePicker extends StatelessWidget {
   const _ImagePicker({
@@ -848,7 +858,11 @@ class _ImagePicker extends StatelessWidget {
                         ],
                       ),
                     )
-                  : DkFoodImage(image: imagePath!, borderRadius: 22, iconSize: 56),
+                  : DkFoodImage(
+                      image: imagePath!,
+                      borderRadius: 22,
+                      iconSize: 56,
+                    ),
             ),
           ),
         ),

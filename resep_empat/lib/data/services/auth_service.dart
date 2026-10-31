@@ -41,10 +41,10 @@ class AccountRecord {
   }
 
   Map<String, dynamic> toJson() => {
-        'profile': profile.toJson(),
-        'salt': salt,
-        'passwordHash': passwordHash,
-      };
+    'profile': profile.toJson(),
+    'salt': salt,
+    'passwordHash': passwordHash,
+  };
 }
 
 /// Kontrak layanan autentikasi agar UI tidak bergantung pada implementasi.
@@ -74,6 +74,15 @@ abstract class AuthService {
 
   /// Atur ulang kata sandi untuk email terdaftar (implementasi lokal).
   Future<void> resetPassword(String email, String newPassword);
+
+  /// true bila layanan mampu mengirim tautan atur ulang ke email pemilik
+  /// akun (mode daring). Mode lokal mengembalikan false sehingga UI memakai
+  /// alur "isi kata sandi baru langsung".
+  bool get supportsEmailReset;
+
+  /// Kirim tautan atur ulang kata sandi ke email terdaftar.
+  /// Hanya dipanggil bila [supportsEmailReset] bernilai true.
+  Future<void> sendPasswordResetEmail(String email);
 }
 
 /// Implementasi lokal: akun disimpan di file JSON aplikasi dengan kata
@@ -103,9 +112,10 @@ class LocalAuthService implements AuthService {
     return _db.writeJson(_usersKey, accounts.map((a) => a.toJson()).toList());
   }
 
-  String _salt() => List.generate(16, (_) => _secure.nextInt(256))
-      .map((b) => b.toRadixString(16).padLeft(2, '0'))
-      .join();
+  String _salt() => List.generate(
+    16,
+    (_) => _secure.nextInt(256),
+  ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
   String _hash(String password, String salt) =>
       sha256.convert(utf8.encode('$salt:$password')).toString();
@@ -121,7 +131,8 @@ class LocalAuthService implements AuthService {
     final exists = accounts.any((a) => a.profile.email == normalizedEmail);
     if (exists) {
       throw AuthFailure(
-          'Email sudah terdaftar. Silakan masuk atau gunakan email lain.');
+        'Email sudah terdaftar. Silakan masuk atau gunakan email lain.',
+      );
     }
     final salt = _salt();
     final profile = UserProfile(
@@ -130,11 +141,13 @@ class LocalAuthService implements AuthService {
       email: normalizedEmail,
       joinedAt: DateTime.now(),
     );
-    accounts.add(AccountRecord(
-      profile: profile,
-      salt: salt,
-      passwordHash: _hash(password, salt),
-    ));
+    accounts.add(
+      AccountRecord(
+        profile: profile,
+        salt: salt,
+        passwordHash: _hash(password, salt),
+      ),
+    );
     await _saveAccounts(accounts);
     await persistSessionToken(profile.id);
     return profile;
@@ -212,7 +225,9 @@ class LocalAuthService implements AuthService {
   Future<void> resetPassword(String email, String newPassword) async {
     final accounts = await _accounts();
     final normalizedEmail = email.trim().toLowerCase();
-    final index = accounts.indexWhere((a) => a.profile.email == normalizedEmail);
+    final index = accounts.indexWhere(
+      (a) => a.profile.email == normalizedEmail,
+    );
     if (index == -1) {
       throw AuthFailure('Email belum terdaftar. Yuk daftar dulu.');
     }
@@ -223,6 +238,19 @@ class LocalAuthService implements AuthService {
       passwordHash: _hash(newPassword, newSalt),
     );
     await _saveAccounts(accounts);
+  }
+
+  /// Mode lokal tidak dapat mengirim email: reset dilakukan langsung
+  /// di perangkat dengan kata sandi baru.
+  @override
+  bool get supportsEmailReset => false;
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    throw AuthFailure(
+      'Kirim tautan reset ke email hanya tersedia pada mode daring. '
+      'Sementara, isi kata sandi baru secara langsung.',
+    );
   }
 
   /// Pesan untuk tombol Google pada UI.

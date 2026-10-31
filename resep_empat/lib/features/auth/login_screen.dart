@@ -68,9 +68,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _loading = true);
     final error = await context.read<AuthProvider>().signInWithEmail(
-          _email.text,
-          _password.text,
-        );
+      _email.text,
+      _password.text,
+    );
     if (!mounted) return;
     setState(() => _loading = false);
     if (error != null) {
@@ -108,68 +108,57 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    final emailController = TextEditingController(text: _email.text);
-    final passwordController = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Atur ulang kata sandi'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Masukkan email terdaftar dan kata sandi baru Anda. '
-              'Pada versi terhubung server, tautan reset dikirim ke email.',
-            ),
-            const SizedBox(height: 14),
-            DkTextField(
-              controller: emailController,
-              label: 'Email',
-              hint: 'nama@email.com',
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 14),
-            DkTextField(
-              controller: passwordController,
-              label: 'Kata sandi baru',
-              hint: 'Minimal 8 karakter',
-              obscureText: true,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    if (Validators.password(passwordController.text) != null ||
-        Validators.email(emailController.text) != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Periksa kembali email dan kata sandi baru.')),
+    final auth = context.read<AuthProvider>();
+
+    // Mode daring: kata sandi dikelola Firebase sehingga hanya bisa diganti
+    // lewat tautan yang dikirim ke email pemilik akun.
+    if (auth.supportsEmailReset) {
+      final email = await showDialog<String>(
+        context: context,
+        builder: (_) => _EmailResetDialog(initialEmail: _email.text),
+      );
+      if (!mounted || email == null) return;
+      if (Validators.email(email) != null) {
+        _showMessage('Periksa kembali alamat email Anda.');
+        return;
+      }
+      final error = await auth.sendPasswordResetEmail(email);
+      if (!mounted) return;
+      _showMessage(
+        error ??
+            'Tautan atur ulang sudah dikirim ke $email. '
+                'Periksa kotak masuk dan folder spam.',
       );
       return;
     }
-    final error = await context.read<AuthProvider>().resetPassword(
-          emailController.text,
-          passwordController.text,
-        );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ??
-              'Kata sandi berhasil diperbarui. Silakan masuk dengan sandi baru.',
-        ),
-      ),
+
+    // Mode lokal: kata sandi baru disimpan langsung di perangkat ini.
+    final credentials = await showDialog<_ResetCredentials>(
+      context: context,
+      builder: (_) => _LocalResetDialog(initialEmail: _email.text),
     );
+    if (!mounted || credentials == null) return;
+    if (Validators.password(credentials.password) != null ||
+        Validators.email(credentials.email) != null) {
+      _showMessage('Periksa kembali email dan kata sandi baru.');
+      return;
+    }
+    final error = await auth.resetPassword(
+      credentials.email,
+      credentials.password,
+    );
+    if (!mounted) return;
+    _showMessage(
+      error ??
+          'Kata sandi berhasil diperbarui. Silakan masuk dengan sandi baru.',
+    );
+  }
+
+  /// Snackbar singkat untuk pesan hasil aksi.
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _continueAsGuest() async {
@@ -265,7 +254,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.register),
+                      onTap: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.register),
                       child: const Text(
                         'Daftar',
                         style: TextStyle(
@@ -298,6 +288,141 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Hasil alur "atur ulang kata sandi" mode lokal.
+class _ResetCredentials {
+  const _ResetCredentials(this.email, this.password);
+
+  final String email;
+  final String password;
+}
+
+/// Dialog mode daring: kirim tautan atur ulang ke email terdaftar.
+///
+/// Dibuat sebagai widget ber-State supaya controller miliknya dibuang pada
+/// saat yang tepat — ketika dialog benar-benar dilepas dari pohon widget.
+/// Membuangnya tepat setelah `showDialog` selesai membuat TextFormField
+/// memakai controller yang sudah di-dispose selama animasi tutup dialog.
+class _EmailResetDialog extends StatefulWidget {
+  const _EmailResetDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_EmailResetDialog> createState() => _EmailResetDialogState();
+}
+
+class _EmailResetDialogState extends State<_EmailResetDialog> {
+  late final TextEditingController _email = TextEditingController(
+    text: widget.initialEmail,
+  );
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Lupa kata sandi?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Masukkan email terdaftar. Kami akan mengirim tautan untuk '
+            'membuat kata sandi baru ke email tersebut.',
+          ),
+          const SizedBox(height: 14),
+          DkTextField(
+            controller: _email,
+            label: 'Email',
+            hint: 'nama@email.com',
+            keyboardType: TextInputType.emailAddress,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _email.text.trim()),
+          child: const Text('Kirim tautan'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dialog mode lokal: ganti kata sandi langsung di perangkat ini.
+class _LocalResetDialog extends StatefulWidget {
+  const _LocalResetDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_LocalResetDialog> createState() => _LocalResetDialogState();
+}
+
+class _LocalResetDialogState extends State<_LocalResetDialog> {
+  late final TextEditingController _email = TextEditingController(
+    text: widget.initialEmail,
+  );
+  final TextEditingController _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Atur ulang kata sandi'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Masukkan email terdaftar dan kata sandi baru Anda. '
+            'Akun tersimpan di perangkat ini.',
+          ),
+          const SizedBox(height: 14),
+          DkTextField(
+            controller: _email,
+            label: 'Email',
+            hint: 'nama@email.com',
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 14),
+          DkTextField(
+            controller: _password,
+            label: 'Kata sandi baru',
+            hint: 'Minimal 8 karakter',
+            obscureText: true,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(
+            context,
+            _ResetCredentials(_email.text.trim(), _password.text),
+          ),
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }

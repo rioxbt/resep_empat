@@ -10,6 +10,8 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/dk_logo.dart';
 import '../data/repositories/recipe_repository.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/firebase_auth_service.dart';
+import '../data/services/firebase_bootstrap.dart';
 import '../data/services/local_database.dart';
 import '../features/auth/login_screen.dart';
 import '../features/main_shell.dart';
@@ -23,10 +25,17 @@ class ResepEmpatApp extends StatelessWidget {
     super.key,
     required this.prefs,
     required this.db,
+    this.authService,
   });
 
   final SharedPreferences prefs;
   final LocalDatabase db;
+
+  /// Layanan autentikasi pilihan. Bila null, aplikasi memilih otomatis:
+  /// FirebaseAuthService saat Firebase siap (lihat FirebaseBootstrap),
+  /// atau LocalAuthService untuk mode luring penuh — termasuk pada
+  /// pengujian widget yang tidak boleh bergantung pada jaringan.
+  final AuthService? authService;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +43,11 @@ class ResepEmpatApp extends StatelessWidget {
       providers: [
         Provider<LocalDatabase>.value(value: db),
         Provider<AuthService>(
-          create: (_) => LocalAuthService(db, prefs),
+          create: (_) =>
+              authService ??
+              (FirebaseBootstrap.isAvailable
+                  ? FirebaseAuthService()
+                  : LocalAuthService(db, prefs)),
         ),
         ChangeNotifierProvider(
           create: (context) => AuthProvider(context.read<AuthService>()),
