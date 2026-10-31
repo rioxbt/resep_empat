@@ -31,7 +31,4 @@ class AppConstants {
     'ikat',
     'kotak',
   ];
-
-  /// Satuan tak terukur (tidak diskalakan mengikuti porsi).
-  static const List<String> unscaledKeywords = ['secukupnya', 'sesuai selera'];
 }
