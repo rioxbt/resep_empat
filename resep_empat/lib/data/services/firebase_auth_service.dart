@@ -58,7 +58,7 @@ class FirebaseAuthService implements AuthService {
         email: cleanEmail,
         joinedAt: DateTime.now(),
       );
-      await _saveProfile(profile);
+      await _createProfileDocument(profile);
       return profile;
     } on fb.FirebaseAuthException catch (e) {
       throw AuthFailure(_messageFor(e));
@@ -169,6 +169,8 @@ class FirebaseAuthService implements AuthService {
       return profile;
     } on fb.FirebaseAuthException catch (e) {
       throw AuthFailure(_messageFor(e));
+    } on FirebaseException catch (e) {
+      throw AuthFailure(_firestoreMessage(e));
     }
   }
 
@@ -204,6 +206,18 @@ class FirebaseAuthService implements AuthService {
       return created;
     } catch (_) {
       return _profileFromAuthUser(user);
+    }
+  }
+
+  /// Simpan profil awal tanpa menggagalkan pendaftaran: akun Firebase sudah
+  /// terbentuk, sehingga kegagalan simpan (mis. aturan Firestore masih
+  /// terkunci) tidak boleh membuat pengguna melihat pesan "gagal daftar".
+  /// Profil akan dibuat ulang saat dokumennya pertama kali dibaca.
+  Future<void> _createProfileDocument(UserProfile profile) async {
+    try {
+      await _saveProfile(profile);
+    } catch (error) {
+      debugPrint('[FirebaseAuthService] profil awal belum tersimpan: $error');
     }
   }
 
@@ -274,6 +288,18 @@ class FirebaseAuthService implements AuthService {
     final email = user.email ?? '';
     final local = email.contains('@') ? email.split('@').first : email;
     return local.trim().isEmpty ? 'Pengguna ResepEmpat' : local.trim();
+  }
+
+  /// Terjemahkan kesalahan Firestore (dokumen profil) jadi pesan siap tampil.
+  static String _firestoreMessage(FirebaseException error) {
+    if (error.code == 'permission-denied') {
+      return 'Server menolak perubahan profil. Aturan Firestore belum '
+          'membuka akses tulis untuk dokumen pengguna.';
+    }
+    if (error.code == 'unavailable') {
+      return 'Koneksi ke server terputus. Periksa jaringan Anda.';
+    }
+    return 'Gagal menyimpan profil: ${error.message ?? error.code}';
   }
 
   /// Terjemahkan kode kesalahan Firebase menjadi pesan siap tampil.
