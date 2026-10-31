@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// ResepEmpat - aturan keamanan Cloud Firestore.
+// Prinsip: tamu hanya boleh MEMBACA resep publik; draf & resep tersimpan
+// bersifat privat per pengguna; hanya penulis yang boleh mengubah resepnya;
+// semua dokumen lain tertutup.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // ---------- Profil pengguna ----------
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if isSelf(uid)
+        && request.resource.data.name is string
+        && request.resource.data.email is string;
+      allow update: if isSelf(uid)
+        && request.resource.data.name is string;
+      allow delete: if isSelf(uid);
+
+      // Draf resep: privat, hanya pemiliknya.
+      match /drafts/{recipeId} {
+        allow read, write: if isSelf(uid);
+      }
+
+      // Resep tersimpan (bookmark): privat, hanya pemiliknya.
+      match /saved/{recipeId} {
+        allow read, write: if isSelf(uid);
+      }
+    }
+
+    // ---------- Resep publik ----------
+    match /recipes/{recipeId} {
+      // Tamu maupun pengguna login boleh menjelajah resep publik.
+      allow read: if resource.data.isPublic == true;
+
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.isPublic == true
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.ingredients is list
+        && request.resource.data.steps is list;
+
+      allow update: if signedIn()
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.isPublic == true;
+
+      allow delete: if signedIn()
+        && resource.data.authorId == request.auth.uid;
+    }
+
+    // ---------- Jaring pengaman: sisanya tertutup ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

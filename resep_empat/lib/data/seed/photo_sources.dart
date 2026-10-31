@@ -1,0 +1,46 @@
+/// Arsip URL sumber foto seed (Wikipedia/Wikimedia Commons) per ID resep.
+/// Foto saat ini dikosongkan (imageUrl/image == '') sehingga kartu resep
+/// memakai fallback gradien. Untuk memulihkan foto, salin kembali URL
+/// di bawah ini ke parametrernya masing-masing.
+const Map<String, String> kSeedPhotoSources = {
+  // Sumsel bagian 1 (seed_recipes.dart)
+  'seed-rendang': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Rendang_daging_sapi_asli_Padang.JPG/900px-Rendang_daging_sapi_asli_Padang.JPG',
+  'seed-pempek': 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Pempek_Kuah_Cuko.jpg',
+  'seed-gudeg': 'https://upload.wikimedia.org/wikipedia/commons/3/31/Nasi_Gudeg.jpg',
+  'seed-coto': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Kuliner_Coto_Makassar.jpg/900px-Kuliner_Coto_Makassar.jpg',
+  'seed-soto-ayam': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Soto_ayam_kampung_Lamongan.jpg/900px-Soto_ayam_kampung_Lamongan.jpg',
+  'seed-sate-lilit': 'https://upload.wikimedia.org/wikipedia/commons/0/0f/Satay_Lilit.jpg',
+  'seed-soto-banjar': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Soto_Banjar_ketupat.jpg/900px-Soto_Banjar_ketupat.jpg',
+  'seed-ikan-kuah-kuning': 'https://upload.wikimedia.org/wikipedia/commons/0/01/Papeda%2C_Kuah_Kuning%2C_Ikan_Tude_Bakar_2.jpg',
+  'seed-mie-aceh': 'https://upload.wikimedia.org/wikipedia/commons/f/f4/Mie_Aceh_with_beef.jpg',
+  // Province_recipes.dart
+  'seed-arsik': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Arsik_Ikan_Mas_2.jpg/900px-Arsik_Ikan_Mas_2.jpg',
+  'seed-asampedas-riau': 'https://upload.wikimedia.org/wikipedia/commons/8/8a/Ikan_Asam_Padeh_Padang.jpg',
+  'seed-gonggong': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Laevistrombus_canarium_canarium_01.JPG/960px-Laevistrombus_canarium_canarium_01.JPG',
+  'seed-nasigemuk': 'https://upload.wikimedia.org/wikipedia/commons/b/bd/Nasi_Gmk.jpg',
+  'seed-lempahkuning': 'https://upload.wikimedia.org/wikipedia/commons/2/2c/Lempah_kuning.JPG',
+  'seed-pendap': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Pendap_from_Bengkulu_-_IMG_20220210_181317_298.jpg/900px-Pendap_from_Bengkulu_-_IMG_20220210_181317_298.jpg',
+  'seed-seruit': 'https://upload.wikimedia.org/wikipedia/commons/3/3a/Sambal_seruit_dan_ikan_bakar.jpg',
+  'seed-sotobetawi': 'https://upload.wikimedia.org/wikipedia/commons/d/d1/Soto_Betawi_Jakarta_Street_Side_Food.JPG',
+  'seed-nasitimbel': 'https://upload.wikimedia.org/wikipedia/id/5/59/Nasi-sunda.jpg',
+  'seed-satebandeng': 'https://upload.wikimedia.org/wikipedia/commons/7/73/Sate_Bandeng_2.jpg',
+  'seed-nasiliwet': 'https://upload.wikimedia.org/wikipedia/commons/f/fc/Nasi_Liwet_Solo.jpg',
+  'seed-taliwang': 'https://upload.wikimedia.org/wikipedia/commons/4/4c/Ayam_bakar_khas_Taliwang_2.JPG',
+  'seed-sei': 'https://upload.wikimedia.org/wikipedia/commons/5/55/Se%27i_Babi_2.JPG',
+  'seed-buburpedas': 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Bubur_100618-4100_sbs.jpg',
+  'seed-wadi': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Iwak_Wadi_Papuyu.jpg/330px-Iwak_Wadi_Papuyu.jpg',
+  'seed-amplang': 'https://upload.wikimedia.org/wikipedia/commons/d/d0/Amplang_on_a_plate.JPG',
+  'seed-buburgunting': 'https://upload.wikimedia.org/wikipedia/commons/b/b7/Bubur_Gunting_Singkawang.jpg',
+  'seed-tinutuan': 'https://upload.wikimedia.org/wikipedia/commons/9/93/Tinutuan_bubur_Manado.JPG',
+  'seed-bintebiluhuta': 'https://upload.wikimedia.org/wikipedia/commons/5/5d/Binte_Biluhuta.jpg',
+  'seed-kaledo': 'https://upload.wikimedia.org/wikipedia/commons/b/bb/Sup_Kaledo.jpg',
+  'seed-jepa': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Jepa_Saluan.jpg/900px-Jepa_Saluan.jpg',
+  'seed-kasuami': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Kasuami.jpg',
+  'seed-bagea': 'https://upload.wikimedia.org/wikipedia/commons/3/3c/A_few_bagaes_in_a_basket.jpg',
+  'seed-gohuikan': 'https://upload.wikimedia.org/wikipedia/commons/e/e1/Gohu_Ikan_in_Ternate.jpg',
+  'seed-ulatsagu': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Charan%C3%A7on_rouge_des_palmiers_%28Rhynchophorus_ferrugineus%29.jpg/960px-Charan%C3%A7on_rouge_des_palmiers_%28Rhynchophorus_ferrugineus%29.jpg',
+  'seed-sagulempeng': 'https://upload.wikimedia.org/wikipedia/id/d/d7/Sagu_lempeng.jpg',
+  'seed-mumu': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/A_traditional_Papua_New_Guinean_mumu.jpg/960px-A_traditional_Papua_New_Guinean_mumu.jpg',
+  'seed-hipere': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Gungoguma_%28roasted_sweet_potatoes%29_2.jpg/960px-Gungoguma_%28roasted_sweet_potatoes%29_2.jpg',
+  'seed-ikanbakar-manokwari': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Ikan_Kakap_Merah_Bakar.jpg/960px-Ikan_Kakap_Merah_Bakar.jpg',
+};

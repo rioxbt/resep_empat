@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "796602326865",
+    "project_id": "resep-empat-dapur",
+    "storage_bucket": "resep-empat-dapur.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:796602326865:android:b4fc05f95d87b251cabd70",
+        "android_client_info": {
+          "package_name": "com.example.resep_empat"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "796602326865-pntsrrhcc40p2v3d3j1n7kb387ce49ul.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNa9zQgbQIEIG9m_-xyzjneQPZDLTqoQM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "796602326865-pntsrrhcc40p2v3d3j1n7kb387ce49ul.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
