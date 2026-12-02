@@ -42,6 +42,31 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <!-- Penanda "sedang memuat". Kompilasi web pertama (mode debug) bisa
+       memakan 1-3 menit, terutama di laptop ber-RAM kecil. Tanpa penanda ini
+       jendela Chrome hanya tampak putih kosong dan mudah disangka gagal. -->
+  <div id="dk-loading" style="position: fixed; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #F2EDE0; color: #B23A1A; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;">
+    <span style="font-size: 17px; font-weight: 800; letter-spacing: .2px;">Memuat ResepEmpat&hellip;</span>
+    <span style="max-width: 420px; font-size: 13px; font-weight: 500; line-height: 1.5; color: #75705F;">
+      Kompilasi pertama dapat memakan 1&ndash;3 menit. Biarkan tab ini terbuka
+      sampai aplikasi muncul.
+    </span>
+  </div>
+  <script>
+    // Hapus penanda begitu Flutter memasang elemen tampilannya sendiri
+    // (<flutter-view> / <flt-glass-pane>). Bila selector tidak cocok, penanda
+    // tetap berada di belakang kanvas aplikasi sehingga tidak mengganggu.
+    (function () {
+      var observer = new MutationObserver(function () {
+        if (document.querySelector('flutter-view, flt-glass-pane')) {
+          var loading = document.getElementById('dk-loading');
+          if (loading) { loading.remove(); }
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

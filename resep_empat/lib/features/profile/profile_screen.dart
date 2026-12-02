@@ -407,11 +407,17 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
+    // Kartu pengaturan memakai Material (bukan Container berwarna) sebagai
+    // induk ListTile. Container berwarna di antara ListTile dan Material
+    // memicu assert "ListTile background color or ink splashes may be
+    // invisible" pada Flutter 3.4x dan menyembunyikan efek ripple; dengan
+    // Material + shape, latar dan border tetap sama tetapi splash terlihat.
+    return Material(
+      color: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line, width: 1.2),
+        side: const BorderSide(color: AppColors.line, width: 1.2),
       ),
       child: Column(
         children: [

@@ -1,0 +1,7 @@
+# Sampah hasil verifikasi lokal (jangan ikut di-commit)
+verify-run.log
+verify-run.err
+
+# Flutter/Dart cache & hasil build (juga diatur di resep_empat/.gitignore)
+/build/
+.dart_tool/

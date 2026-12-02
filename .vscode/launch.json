@@ -1,1 +1,27 @@
-{"version": "0.2.0", "configurations": [{"name": "ResepEmpat (Chrome)", "type": "dart", "request": "launch", "program": "resep_empat/lib/main.dart", "cwd": "${workspaceFolder}/resep_empat", "args": ["-d", "chrome", "--web-port", "8123"]}, {"name": "ResepEmpat (Android)", "type": "dart", "request": "launch", "program": "resep_empat/lib/main.dart", "cwd": "${workspaceFolder}/resep_empat", "args": ["-d", "8DHQVSX4NVEILZBQ"]}]}
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // F5 -> jalan langsung di Chrome pada port 8123.
+      // Catatan: argumen untuk `flutter run` WAJIB di "toolArgs"; array "args"
+      // dikirim ke main() aplikasi sehingga tidak berpengaruh pada pemilihan
+      // device (dokumentasi Dart-Code).
+      "name": "ResepEmpat (Chrome)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/resep_empat",
+      "program": "${workspaceFolder}/resep_empat/lib/main.dart",
+      "deviceId": "chrome",
+      "toolArgs": ["--web-port", "8123"]
+    },
+    {
+      // F5 -> jalan di HP Android (id dari `flutter devices`).
+      "name": "ResepEmpat (Android)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/resep_empat",
+      "program": "${workspaceFolder}/resep_empat/lib/main.dart",
+      "deviceId": "8DHQVSX4NVEILZBQ"
+    }
+  ]
+}

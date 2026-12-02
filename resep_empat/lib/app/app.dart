@@ -23,12 +23,16 @@ import 'routes.dart';
 class ResepEmpatApp extends StatelessWidget {
   const ResepEmpatApp({
     super.key,
-    required this.prefs,
+    this.prefs,
     required this.db,
     this.authService,
   });
 
-  final SharedPreferences prefs;
+  /// Penyimpanan sesi akun lokal. Boleh null bila penyimpanan platform tidak
+  /// tersedia (mis. localStorage browser ditolak): mode daring (Firebase)
+  /// tidak memakainya, sedangkan mode lokal memakai sesi sementara
+  /// (lihat LocalAuthService).
+  final SharedPreferences? prefs;
   final LocalDatabase db;
 
   /// Layanan autentikasi pilihan. Bila null, aplikasi memilih otomatis:

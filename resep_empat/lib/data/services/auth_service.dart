@@ -89,10 +89,17 @@ abstract class AuthService {
 /// sandi ber-hash (salt + SHA-256). Cocok untuk build tanpa backend;
 /// pekerjaan verifikasi tetap perlu dipindahkan ke server saat tersedia.
 class LocalAuthService implements AuthService {
-  LocalAuthService(this._db, this._prefs);
+  LocalAuthService(this._db, [this._prefs]);
 
   final LocalDatabase _db;
-  final SharedPreferences _prefs;
+
+  /// Penyimpanan sesi. Boleh null bila penyimpanan platform tidak tersedia
+  /// (mis. localStorage browser ditolak); sesi lalu hanya berlaku selama
+  /// aplikasi berjalan supaya aplikasi tetap bisa dipakai.
+  final SharedPreferences? _prefs;
+
+  /// Sesi sementara yang dipakai saat [_prefs] tidak tersedia.
+  String? _sessionFallback;
 
   static const String _usersKey = 'accounts';
   static const String _sessionKey = 'session_token';
@@ -184,15 +191,27 @@ class LocalAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {
-    await _prefs.remove(_sessionKey);
+    final prefs = _prefs;
+    if (prefs == null) {
+      _sessionFallback = null;
+      return;
+    }
+    await prefs.remove(_sessionKey);
   }
 
   @override
-  Future<String?> restoreSessionToken() async => _prefs.getString(_sessionKey);
+  Future<String?> restoreSessionToken() async =>
+      _prefs?.getString(_sessionKey) ?? _sessionFallback;
 
   @override
   Future<void> persistSessionToken(String token) async {
-    await _prefs.setString(_sessionKey, token);
+    final prefs = _prefs;
+    if (prefs == null) {
+      // Tanpa penyimpanan platform, sesi diingat sampai aplikasi ditutup.
+      _sessionFallback = token;
+      return;
+    }
+    await prefs.setString(_sessionKey, token);
   }
 
   @override

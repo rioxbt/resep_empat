@@ -2,7 +2,7 @@
 
 **ResepEmpat — aplikasi sosial resep masakan Indonesia.** Jelajahi resep khas dari **seluruh 38 provinsi Indonesia**, tulis resep keluargamu sendiri, simpan favorit, dan masak dengan mode memasak yang punya timer.
 
-> Seluruh antarmuka berbahasa Indonesia. Versi ini berjalan **100% lokal** (tanpa backend) di **Android** dan **Web (Chrome)**.
+> Seluruh antarmuka berbahasa Indonesia. Akun, resep, draf, dan daftar tersimpan disimpan **lokal di perangkat**. Bila `lib/firebase_options.dart` terisi, aplikasi berjalan dalam **mode daring** (masuk dengan Google, lupa sandi lewat email); bila tidak (atau inisialisasi gagal), aplikasi otomatis jatuh ke **mode lokal** dengan akun lokal. Berlaku di **Android** dan **Web (Chrome)**.
 
 ---
 
@@ -47,13 +47,19 @@ flutter run -d <device-id>
 
 > 💡 Jika terminal berada di folder induk, akan muncul `Error: No pubspec.yaml file found` — proyek ada di subfolder `resep_empat/`. Gunakan `cd resep_empat` dulu, atau pakai konfigurasi **Run → Start Debugging (F5)** / task **Terminal → Run Task** yang sudah disiapkan di `.vscode/`.
 
+> ⏳ Kompilasi web pertama (mode debug) bisa memakan 1–3 menit, terutama di laptop ber-RAM kecil. `web/index.html` menampilkan penanda **"Memuat ResepEmpat…"** selama proses itu — tunggu sampai UI muncul.
+
+> 🚫 Jangan membuka `web/index.html` atau `build/web/index.html` langsung lewat file manager/dobel-klik: halaman itu memakai `$FLUTTER_BASE_HREF` dan `flutter_bootstrap.js` yang hanya tersedia lewat server. Selalu jalankan `flutter run -d chrome` (atau layani `build/web` dengan server statis). Bila hanya ingin memastikan build web berhasil tanpa Chrome, jalankan `flutter build web --no-wasm-dry-run` (flag itu menghemat memori saat RAM terbatas).
+
 Branding: web diatur di `web/index.html` + `web/manifest.json` (nama ResepEmpat, `theme-color #E9A200`, latar `#F2EDE0`); label launcher Android di `android/app/src/main/AndroidManifest.xml`.
 
 ## 🧪 Pengujian
 
 ```bash
 flutter analyze   # bersih tanpa lint/error
-flutter test      # 9 test: 6 PortionCalculator, 2 FormatUtils, 1 smoke test mode tamu
+flutter test      # 23 test: PortionCalculator, FormatUtils, kontrak AuthService,
+                  # alur login/reset sandi & masuk Google, tata letak tombol bar
+                  # bawah, dan smoke test mode tamu
 ```
 
 ## 🏛️ Arsitektur

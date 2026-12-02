@@ -32,25 +32,34 @@ class DkPrimaryButton extends StatelessWidget {
           child: Container(
             constraints: BoxConstraints(minWidth: minWidth ?? 0),
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
-            alignment: Alignment.center,
-            child: loading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      valueColor: AlwaysStoppedAnimation(Colors.white),
+            // Align (bukan `Container.alignment`) dipakai agar lebar tetap
+            // memenuhi ruang yang tersedia, tetapi tinggi tombol hanya
+            // sepanjang isinya. Dengan `alignment` pada Container, Align
+            // bawaan memuai memenuhi batas tinggi dari induk: di bar bawah
+            // (Row dengan Expanded) tombol menjadi setinggi layar sehingga
+            // isi halaman tersisa 0 tinggi dan SnackBar tidak punya ruang.
+            child: Align(
+              alignment: Alignment.center,
+              heightFactor: 1,
+              child: loading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    )
+                  : Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  )
-                : Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            ),
           ),
         ),
       ),
